@@ -1,0 +1,771 @@
+---
+title: "Groundwater Quality Analysis"
+author: "Elkanah Odhiambo Ogola"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+
+# 1. Introduction
+
+Groundwater is an important source of water for domestic, agricultural and other human activities, particularly in areas where access to reliable piped water supplies may be limited. However, groundwater quality can be affected by natural geological conditions, human activities and inadequate sanitation. Contamination may introduce physical, chemical and microbiological substances that affect the suitability of groundwater for drinking and other uses.
+
+In urban environments, groundwater sources such as shallow wells, boreholes and springs may be vulnerable to contamination from nearby sanitation facilities, waste disposal activities, surface runoff and other environmental factors. Chemical substances such as fluoride, nitrate and chloride may also occur at elevated concentrations, potentially affecting water quality and creating public-health concerns. Microbiological indicators, including thermotolerant coliforms (TTC), are particularly important because their presence may indicate possible faecal contamination.
+
+Kisumu, Kenya, provides an important setting for examining these groundwater-quality concerns. The Groundwater2030 project investigated the microbiological and chemical characteristics of shallow wells, boreholes and springs in Kisumu. The resulting dataset provides measurements from 73 groundwater sources sampled between 23 February and 4 March 2014 (Pedley et al., 2014).
+
+This study analyses the available groundwater data to assess selected physical, chemical and microbiological characteristics. Particular attention is given to turbidity, nitrate, chloride, sulphate, fluoride, phosphate, free residual chlorine and thermotolerant coliforms. The analysis also examines differences between sampling areas and groundwater source categories, identifies observations exceeding selected screening thresholds, and investigates relationships between TTC and selected water-quality parameters.
+
+The study uses R for data cleaning, statistical analysis and graphical presentation. Descriptive statistics, the interquartile range method, area-based comparisons, Spearman's rank correlation and Kruskal–Wallis tests are applied to examine the dataset.
+
+The findings are intended to identify potential groundwater-quality concerns within the sampled locations and provide evidence that can support further monitoring, confirmatory laboratory testing and appropriate groundwater-source protection measures. Because the dataset represents a specific sampling period and a limited number of groundwater sources, the findings should be interpreted within the limitations of the available observations.
+
+# 2. Research Objectives
+
+The study aims to:
+
+- Assess the physical, chemical and microbiological characteristics
+  of groundwater samples.
+- Examine variations in water quality across sampling areas.
+- Identify potential exceedances of selected water-quality thresholds.
+- Investigate relationships between selected water-quality parameters.
+- Compare groundwater quality across recorded source types.
+
+
+# 3. Dataset Description
+
+## 3.1 Dataset Overview
+
+This study uses groundwater microbiological and chemical data collected from shallow wells, boreholes and springs in Kisumu, Kenya, in 2014. The dataset was published by the NERC Environmental Information Data Centre (EIDC) as part of the Groundwater2030 project (Pedley et al., 2014).
+
+The dataset contains 73 groundwater sources sampled between 23 February and 4 March 2014. It provides information on selected physical, chemical and microbiological water-quality parameters, including free residual chlorine, turbidity, nitrate, chloride, sulphate, fluoride, phosphate and thermotolerant coliforms.
+
+The Groundwater2030 project aimed to address health problems associated with contaminated groundwater in urban areas of Africa. The dataset provides information for assessing groundwater quality and identifying potential physical, chemical and microbiological concerns.
+
+The data were obtained in CSV format and imported into R for statistical analysis. The original dataset contains 73 observations and 12 variables.
+
+## 3.2 Description of Dataset Variables
+
+The dataset contains identification, geographical, temporal and water-quality variables. Their descriptions and measurement units are presented below.
+
+| Variable | Description | Unit |
+|:---|:---|:---|
+| Wellcode | Unique identification code for the groundwater source from which the sample was collected | Not applicable |
+| Area | Neighbourhood from which the sample was collected | Not applicable |
+| Date | Date of sample processing | Not applicable |
+| FreeCL | Free residual chlorine | mg/L |
+| Turbidity | Turbidity of the groundwater sample | FTU |
+| NO3asN | Nitrate measured as nitrogen | mg/L |
+| Cl | Chloride concentration | mg/L |
+| SO4 | Sulphate concentration | mg/L |
+| Fl | Fluoride concentration | mg/L |
+| PO4asPO4 | Phosphate measured as phosphate | mg/L |
+| TTC | Thermotolerant coliforms | CFU/100 mL |
+| sourcetype | Type of groundwater source | Categorical |
+
+The physical and chemical parameters provide information about groundwater characteristics and potential chemical-quality concerns. Thermotolerant coliform measurements provide an indicator of possible microbiological contamination.
+
+## 3.3 Groundwater Source Categories
+
+The `sourcetype` variable identifies the type of groundwater source. According to the supplied dataset documentation, the recorded categories include:
+
+- W: Hand-dug well.
+- S: Spring.
+- BH: Borehole.
+
+The dataset also contains one observation coded B. Its meaning is not specified in the supplied variable documentation. Therefore, it is retained as a separate recorded category without assigning an assumed description.
+
+The distribution of groundwater sources is presented below.
+
+| Source category | Description | Number of samples |
+|:---|:---|---:|
+| W | Hand-dug well | 67 |
+| S | Spring | 4 |
+| BH | Borehole | 1 |
+| B | Unspecified code | 1 |
+| **Total** | | **73** |
+
+Hand-dug wells account for the largest proportion of observations. Consequently, a separate subset containing the 67 hand-dug well samples was created for the correlation analysis, while the full dataset was retained for the other analyses.
+
+## 3.4 Missing-Value Codes and Data Availability
+
+The original dataset uses the value `-999` to represent measurements that were not performed because of reagent expiration. This code applies to the `FreeCL` and `PO4asPO4` variables.
+
+During data preparation, these values were converted to R missing values (`NA`) to prevent them from being interpreted as actual water-quality measurements.
+
+Following this conversion, the dataset contained the following available and missing observations.
+
+| Variable | Available observations | Missing observations |
+|:---|---:|---:|
+| FreeCL | 43 | 30 |
+| PO4asPO4 | 65 | 8 |
+| All other variables | 73 each | 0 |
+| **Total dataset observations** | **73** | |
+
+The missing measurements were retained as missing values rather than replaced with estimated concentrations. Consequently, the sample size varies across analyses involving free residual chlorine and phosphate.
+
+## 3.5 Data Collection and Quality Assurance
+
+According to the official dataset documentation, groundwater samples were collected using a standardised protocol and analysed within seven hours of collection. Laboratory analyses were conducted by the same individual using calibrated instrumentation.
+
+Blanks were included for each analytical method. Where the number of samples allowed, duplicate analyses were also conducted on the first and last samples of each batch to assess analytical repeatability.
+
+These procedures provide important information about the collection and laboratory quality-control processes underlying the dataset (Pedley et al., 2014).
+
+## 3.6 Dataset Source
+
+The original dataset was obtained from the NERC Environmental Information Data Centre.
+
+**Reference:**
+
+Pedley, S., Okotto-Okotto, J., Okotto, L., Price, H., & Wright, J. (2014). *Groundwater microbiology and chemistry of shallow wells, boreholes and springs in Kisumu, Kenya in 2014*. NERC Environmental Information Data Centre. https://doi.org/10.5285/4062e6d9-2e90-4775-87f1-179dea283ef1
+
+
+
+# 4. Data Cleaning and Preparation
+
+Data cleaning was performed before the statistical analysis to ensure that the dataset was in a suitable format for analysis. The original CSV file was imported into R, and its dimensions and variable names were examined to confirm that the data had been loaded correctly.
+
+The dataset contained 73 observations and 12 variables. During the initial inspection, the values used to represent unavailable measurements were examined. The original dataset used the code `-999` to indicate measurements that were not performed because of reagent expiration. This code applied to the `FreeCL` and `PO4asPO4` variables.
+
+These values were converted to R missing values (`NA`) to prevent them from being treated as genuine chemical concentrations. The missing observations were retained rather than replaced with estimated values because there was insufficient information to justify imputing the unavailable measurements.
+
+After this conversion, 30 observations were missing for free residual chlorine, while eight were missing for phosphate. The remaining variables contained no missing observations.
+
+The dataset was also examined to establish the distribution of groundwater source categories. A separate dataset containing the 67 hand-dug well observations was created for the correlation analysis. This allowed the relationships between thermotolerant coliforms and selected water-quality parameters to be examined within the largest and most consistently represented source category.
+
+The cleaned dataset was retained for subsequent descriptive, outlier, compliance, geographical and source-type analyses.
+
+```{r data-cleaning}
+# Import the groundwater dataset
+water <- read.csv(
+  "C:/Groundwater_Analysis/data/Groundwater2030_waterquality.csv",
+  stringsAsFactors = FALSE
+)
+
+# Examine the original dataset
+cat("Original dataset dimensions:\n")
+print(dim(water))
+
+cat("\nColumn names:\n")
+print(names(water))
+
+# Convert -999 codes to missing values
+water$FreeCL[water$FreeCL == -999] <- NA
+water$PO4asPO4[water$PO4asPO4 == -999] <- NA
+
+# Check the cleaned dataset
+cat("\nCleaned dataset dimensions:\n")
+print(dim(water))
+
+cat("\nMissing values by variable:\n")
+print(colSums(is.na(water)))
+
+cat("\nGroundwater source distribution:\n")
+print(table(water$sourcetype, useNA = "ifany"))
+
+# Create the hand-dug well subset
+well_data <- subset(water, sourcetype == "W")
+
+cat("\nNumber of hand-dug well samples:\n")
+print(nrow(well_data))
+```
+
+# 5. Descriptive Statistical Analysis
+
+
+```{r descriptive-statistics}
+# Select numerical water-quality variables
+numeric_vars <- c(
+  "FreeCL", "Turbidity", "NO3asN", "Cl",
+  "SO4", "Fl", "PO4asPO4", "TTC"
+)
+
+# Calculate descriptive statistics
+descriptive_stats <- do.call(
+  rbind,
+  lapply(numeric_vars, function(variable) {
+    x <- water[[variable]]
+
+    data.frame(
+      Variable = variable,
+      Sample_Size = sum(!is.na(x)),
+      Missing = sum(is.na(x)),
+      Mean = mean(x, na.rm = TRUE),
+      SD = sd(x, na.rm = TRUE),
+      Median = median(x, na.rm = TRUE),
+      Q1 = as.numeric(quantile(x, 0.25, na.rm = TRUE)),
+      Q3 = as.numeric(quantile(x, 0.75, na.rm = TRUE)),
+      Minimum = min(x, na.rm = TRUE),
+      Maximum = max(x, na.rm = TRUE)
+    )
+  })
+)
+
+# Round numerical results
+descriptive_stats[, 4:10] <-
+  round(descriptive_stats[, 4:10], 2)
+
+# Display results
+print(descriptive_stats, row.names = FALSE)
+```
+
+# 6. Outlier Analysis
+
+
+```{r outlier-analysis}
+# Identify outliers using the Interquartile Range (IQR) method
+
+outlier_results <- do.call(
+  rbind,
+  lapply(numeric_vars, function(variable) {
+
+    x <- water[[variable]]
+    x <- x[!is.na(x)]
+
+    Q1 <- quantile(x, 0.25)
+    Q3 <- quantile(x, 0.75)
+    IQR_value <- IQR(x)
+
+    lower_bound <- Q1 - 1.5 * IQR_value
+    upper_bound <- Q3 + 1.5 * IQR_value
+
+    outliers <- x[
+      x < lower_bound | x > upper_bound
+    ]
+
+    data.frame(
+      Variable = variable,
+      Sample_Size = length(x),
+      Lower_Bound = as.numeric(lower_bound),
+      Upper_Bound = as.numeric(upper_bound),
+      Outlier_Count = length(outliers),
+      Outlier_Percentage =
+        round(100 * length(outliers) / length(x), 2)
+    )
+  })
+)
+
+# Display outlier results
+print(outlier_results, row.names = FALSE)
+```
+
+# 7. Groundwater Quality Compliance
+
+This section evaluates selected chemical and microbiological water-quality indicators against selected screening benchmarks. The purpose is to identify groundwater samples that may require further investigation. The screening comparisons should not automatically be interpreted as formal regulatory compliance assessments without confirming the applicable drinking-water standards, units and analytical methods.
+
+The chemical parameters examined include chloride, fluoride, nitrate and sulphate. The selected screening thresholds are 250 mg/L for chloride, 1.5 mg/L for fluoride and 10 mg/L for nitrate measured as nitrogen. Sulphate concentrations are examined against reference values of 250 mg/L and 400 mg/L.
+
+The analysis also examines the presence of thermotolerant coliforms (TTC). Positive TTC measurements are treated as indicators of possible faecal contamination rather than confirmation of the presence of specific disease-causing organisms.
+
+```{r compliance-analysis}
+# Define selected water-quality thresholds
+thresholds <- data.frame(
+  Variable = c("Cl", "Fl", "NO3asN"),
+  Threshold = c(250, 1.5, 10)
+)
+
+# Calculate exceedances
+compliance_results <- do.call(
+  rbind,
+  lapply(seq_len(nrow(thresholds)), function(i) {
+
+    variable <- thresholds$Variable[i]
+    limit <- thresholds$Threshold[i]
+
+    x <- water[[variable]]
+    valid <- !is.na(x)
+
+    total <- sum(valid)
+    exceedances <- sum(x[valid] > limit)
+
+    data.frame(
+      Parameter = variable,
+      Threshold = limit,
+      Samples_Assessed = total,
+      Exceedances = exceedances,
+      Exceedance_Percentage =
+        round(100 * exceedances / total, 2)
+    )
+  })
+)
+
+print(compliance_results, row.names = FALSE)
+
+# Sulphate comparison
+cat("\nSulphate exceedances at 250 mg/L:\n")
+print(sum(water$SO4 > 250, na.rm = TRUE))
+
+cat("\nSulphate exceedances at 400 mg/L:\n")
+print(sum(water$SO4 > 400, na.rm = TRUE))
+
+# TTC detection
+cat("\nTTC-positive samples:\n")
+print(sum(water$TTC > 0, na.rm = TRUE))
+
+cat("\nTTC-positive percentage:\n")
+print(round(mean(water$TTC > 0, na.rm = TRUE) * 100, 2))
+```
+
+The results indicate that 14 of the 73 samples (19.18%) exceeded the selected fluoride screening threshold. Six samples (8.22%) exceeded the selected nitrate threshold, while three samples (4.11%) exceeded the selected chloride threshold. No samples exceeded either of the two sulphate reference values examined.
+
+All 73 samples recorded positive TTC measurements, representing 100% of the sampled groundwater sources. This finding raises concern about possible microbiological contamination and highlights the importance of confirmatory testing and appropriate treatment before drinking.
+
+Overall, the screening results identify fluoride, nitrate, chloride and microbiological quality as important areas for further investigation. The findings provide a basis for the geographical analysis presented in the following section.
+
+
+
+
+# 8. Area-Based Analysis
+
+This section examines geographical variations in groundwater quality across the nine sampling areas represented in the dataset. The analysis focuses on fluoride and nitrate exceedances, thermotolerant coliform (TTC) detection and median chloride concentrations.
+
+Area-based comparisons are useful for identifying locations where potential groundwater-quality concerns may be concentrated. However, the number of samples collected varied considerably between areas. Therefore, exceedance percentages should always be interpreted alongside the corresponding sample counts, particularly in areas represented by only one or a few observations.
+
+```{r area-analysis}
+# Fluoride exceedances by area
+fluoride_area <- aggregate(
+  cbind(
+    Samples = !is.na(water$Fl),
+    Exceedances = water$Fl > 1.5
+  ) ~ Area,
+  data = water,
+  FUN = sum,
+  na.action = na.pass
+)
+
+fluoride_area$Percentage <- round(
+  100 * fluoride_area$Exceedances /
+    fluoride_area$Samples, 2
+)
+
+cat("FLUORIDE EXCEEDANCES BY AREA\n")
+print(fluoride_area, row.names = FALSE)
+
+
+# Nitrate exceedances by area
+nitrate_area <- aggregate(
+  cbind(
+    Samples = !is.na(water$NO3asN),
+    Exceedances = water$NO3asN > 10
+  ) ~ Area,
+  data = water,
+  FUN = sum
+)
+
+nitrate_area$Percentage <- round(
+  100 * nitrate_area$Exceedances /
+    nitrate_area$Samples, 2
+)
+
+cat("\nNITRATE EXCEEDANCES BY AREA\n")
+print(nitrate_area, row.names = FALSE)
+
+
+# TTC detection by area
+ttc_area <- aggregate(
+  cbind(
+    Samples = !is.na(water$TTC),
+    Positive = water$TTC > 0
+  ) ~ Area,
+  data = water,
+  FUN = sum
+)
+
+ttc_area$Percentage <- round(
+  100 * ttc_area$Positive / ttc_area$Samples, 2
+)
+
+cat("\nTTC DETECTION BY AREA\n")
+print(ttc_area, row.names = FALSE)
+
+
+# Median chloride concentration by area
+chloride_area <- aggregate(
+  Cl ~ Area,
+  data = water,
+  FUN = median,
+  na.rm = TRUE
+)
+
+names(chloride_area)[2] <- "Median_Chloride"
+
+cat("\nMEDIAN CHLORIDE BY AREA\n")
+print(chloride_area, row.names = FALSE)
+
+
+# Identify individual chloride exceedances
+chloride_exceedances <- water[
+  !is.na(water$Cl) & water$Cl > 250,
+  c("Wellcode", "Area", "Cl", "sourcetype")
+]
+
+cat("\nINDIVIDUAL CHLORIDE EXCEEDANCES\n")
+print(chloride_exceedances, row.names = FALSE)
+```
+
+## 8.1 Interpretation of Area-Based Findings
+
+The fluoride analysis identified exceedances in five sampling areas. Bandani recorded the highest number, with six exceedances, followed by Migosi with four and Rabuor with two. Kisumu Central and Nyamasaria each recorded one exceedance. Although both areas had an exceedance percentage of 100%, each was represented by only one sample. Therefore, these percentages should be interpreted cautiously and should not be taken as evidence that fluoride concentrations are consistently elevated throughout either area.
+
+The nitrate analysis identified four exceedances among the four samples collected in Obunga. This represents 100% of the samples assessed in that area. Additional exceedances were recorded in Bandani and Migosi. The Obunga finding deserves further investigation, although the small number of observations limits the extent to which it can represent the entire area.
+
+The TTC analysis recorded positive measurements across all nine sampling areas. This indicates that possible microbiological contamination was not limited to one geographical location among the sampled sources.
+
+The chloride analysis identified three samples exceeding the selected screening threshold of 250 mg/L. These were W47, W56 and W57, all located in Bandani, with measured concentrations of 475 mg/L, 425 mg/L and 425 mg/L, respectively.
+
+Overall, the geographical analysis highlights Bandani, Obunga, Rabuor and Migosi as locations where particular chemical-quality concerns warrant further investigation. Nevertheless, the findings represent the sampled groundwater sources rather than a complete assessment of every groundwater source within these areas.
+
+
+# 9. Correlation Analysis
+
+This section examines the relationships between thermotolerant coliform levels (TTC) and selected groundwater quality parameters in hand-dug wells. Spearman's rank correlation is used because the measurements may not follow a normal distribution and the method evaluates the strength and direction of monotonic relationships.
+
+The analysis focuses on turbidity, nitrate, chloride, sulphate, fluoride, phosphate and free residual chlorine. Only observations with complete measurements for each parameter and TTC are included in the corresponding correlation test. Consequently, the sample size may differ between parameters.
+
+```{r correlation-analysis}
+# Variables to compare with TTC
+correlation_vars <- c(
+  "Turbidity", "NO3asN", "Cl", "SO4",
+  "Fl", "PO4asPO4", "FreeCL"
+)
+
+# Calculate Spearman correlations using complete observations
+correlation_results <- do.call(
+  rbind,
+  lapply(correlation_vars, function(variable) {
+
+    temp <- well_data[
+      complete.cases(well_data[, c(variable, "TTC")]),
+      c(variable, "TTC")
+    ]
+
+    test <- cor.test(
+      temp[[variable]],
+      temp$TTC,
+      method = "spearman",
+      exact = FALSE
+    )
+
+    data.frame(
+      Variable = variable,
+      Sample_Size = nrow(temp),
+      Spearman_Rho = unname(test$estimate),
+      P_Value = test$p.value
+    )
+  })
+)
+
+# Adjust p-values for multiple comparisons
+correlation_results$BH_Adjusted <- p.adjust(
+  correlation_results$P_Value,
+  method = "BH"
+)
+
+correlation_results$Bonferroni_Adjusted <- p.adjust(
+  correlation_results$P_Value,
+  method = "bonferroni"
+)
+
+# Round numerical results for presentation
+numeric_columns <- c(
+  "Spearman_Rho",
+  "P_Value",
+  "BH_Adjusted",
+  "Bonferroni_Adjusted"
+)
+
+correlation_results[numeric_columns] <- lapply(
+  correlation_results[numeric_columns],
+  round,
+  digits = 4
+)
+
+cat("SPEARMAN CORRELATION WITH TTC IN HAND-DUG WELLS\n")
+print(correlation_results, row.names = FALSE)
+```
+
+## 9.1 Interpretation of Correlation Results
+
+The correlation analysis examined whether changes in selected physical and chemical water-quality parameters were associated with changes in thermotolerant coliform levels.
+
+Turbidity recorded a weak positive correlation with TTC (Spearman's rho = 0.2769). This suggests that higher turbidity measurements tended to occur alongside higher TTC measurements in the sampled hand-dug wells. However, the relationship was not statistically significant after adjustment for multiple comparisons.
+
+Free residual chlorine recorded a weak negative correlation with TTC (rho = -0.2834). This suggests that higher free chlorine measurements tended to be associated with lower TTC measurements. Nevertheless, this relationship was also not statistically significant after adjustment.
+
+Nitrate recorded a weak negative correlation with TTC (rho = -0.2017). Chloride, sulphate, fluoride and phosphate recorded weaker relationships with TTC.
+
+The original p-value for turbidity was 0.0233. However, after Benjamini–Hochberg and Bonferroni adjustments, the adjusted p-values were both 0.1629. None of the seven relationships remained statistically significant at the 0.05 level after either adjustment method.
+
+Overall, the analysis did not establish statistically significant monotonic relationships between TTC and any of the seven examined water-quality parameters. This does not prove that the parameters are unrelated. The findings should be interpreted cautiously, considering the sample size and the missing measurements for free residual chlorine and phosphate.
+
+The correlation analysis also does not establish causal relationships. Further investigations using larger datasets and additional microbiological and environmental measurements would help provide a more comprehensive understanding of the factors associated with groundwater contamination.
+
+
+
+# 10. Comparison by Groundwater Source Type
+
+
+```{r source-type-analysis}
+# Parameters for source-type comparison
+source_variables <- c("Cl", "SO4", "Fl", "NO3asN")
+
+# Descriptive statistics by source type
+source_summary <- do.call(
+  rbind,
+  lapply(source_variables, function(variable) {
+
+    groups <- split(
+      water[[variable]],
+      water$sourcetype
+    )
+
+    do.call(
+      rbind,
+      lapply(names(groups), function(group) {
+
+        x <- groups[[group]]
+        x <- x[!is.na(x)]
+
+        data.frame(
+          Parameter = variable,
+          Source_Type = group,
+          Sample_Size = length(x),
+          Mean = if (length(x) > 0) mean(x) else NA,
+          Median = if (length(x) > 0) median(x) else NA,
+          SD = if (length(x) > 1) sd(x) else NA,
+          Maximum = if (length(x) > 0) max(x) else NA
+        )
+      })
+    )
+  })
+)
+
+cat("DESCRIPTIVE STATISTICS BY SOURCE TYPE\n")
+print(source_summary, row.names = FALSE)
+
+
+# Kruskal-Wallis tests
+kw_results <- do.call(
+  rbind,
+  lapply(source_variables, function(variable) {
+
+    temp <- water[
+      !is.na(water[[variable]]) &
+      !is.na(water$sourcetype),
+    ]
+
+    test <- kruskal.test(
+      temp[[variable]] ~ temp$sourcetype
+    )
+
+    data.frame(
+      Parameter = variable,
+      Chi_Squared = unname(test$statistic),
+      Degrees_of_Freedom = unname(test$parameter),
+      P_Value = test$p.value
+    )
+  })
+)
+
+cat("\nKRUSKAL-WALLIS TEST RESULTS\n")
+print(kw_results, row.names = FALSE)
+```
+
+
+The following boxplots compare the distribution of chloride,
+sulphate, fluoride and nitrate concentrations across groundwater
+source types. The horizontal red lines indicate the selected
+screening thresholds.
+
+```{r source-type-boxplots, fig.width=10, fig.height=8}
+# Set up a four-panel plotting layout
+par(mfrow = c(2, 2), mar = c(5, 4, 3, 1))
+
+# Chloride
+boxplot(
+  Cl ~ sourcetype,
+  data = water,
+  main = "Chloride by Source Type",
+  xlab = "Source Type",
+  ylab = "Chloride (mg/L)",
+  col = "lightblue"
+)
+abline(h = 250, col = "red", lty = 2, lwd = 2)
+
+# Sulphate
+boxplot(
+  SO4 ~ sourcetype,
+  data = water,
+  main = "Sulphate by Source Type",
+  xlab = "Source Type",
+  ylab = "Sulphate (mg/L)",
+  col = "lightblue"
+)
+abline(h = 250, col = "red", lty = 2, lwd = 2)
+
+# Fluoride
+boxplot(
+  Fl ~ sourcetype,
+  data = water,
+  main = "Fluoride by Source Type",
+  xlab = "Source Type",
+  ylab = "Fluoride (mg/L)",
+  col = "lightblue"
+)
+abline(h = 1.5, col = "red", lty = 2, lwd = 2)
+
+# Nitrate as nitrogen
+boxplot(
+  NO3asN ~ sourcetype,
+  data = water,
+  main = "Nitrate by Source Type",
+  xlab = "Source Type",
+  ylab = "Nitrate as N (mg/L)",
+  col = "lightblue"
+)
+abline(h = 10, col = "red", lty = 2, lwd = 2)
+
+# Restore default plotting layout
+par(mfrow = c(1, 1))
+```
+
+## 10.1 Interpretation of Groundwater Source-Type Comparisons
+
+The descriptive analysis compared chloride, sulphate, fluoride and nitrate concentrations across the recorded groundwater source categories. The Kruskal–Wallis test was used to examine whether the distributions of these parameters differed significantly between source types.
+
+The results did not identify statistically significant differences in chloride (p = 0.1532), sulphate (p = 0.3396), fluoride (p = 0.1910) or nitrate (p = 0.2704) across the recorded source categories at the 0.05 significance level.
+
+The boxplots provide a visual comparison of the chemical concentrations across the source categories. The horizontal reference lines indicate the selected screening thresholds for the respective parameters.
+
+However, the sample distribution was highly unbalanced. Hand-dug wells (W) accounted for 67 observations, springs (S) accounted for four, boreholes (BH) accounted for one, and the category coded B accounted for one observation. The meaning of B was not specified in the available dataset documentation.
+
+The limited observations in the smaller source categories reduce the reliability of statistical comparisons. Therefore, the absence of statistically significant differences should not be interpreted as evidence that all groundwater source types have equivalent water quality.
+
+Future studies should include larger and more balanced samples across groundwater source categories to provide stronger evidence for comparing their water-quality characteristics.
+
+
+# 11. Discussion
+
+### 11.1 General groundwater quality characteristics
+
+The descriptive analysis revealed considerable variation in the physical, chemical and microbiological characteristics of the 73 groundwater samples collected across nine areas in Kisumu. Turbidity, chloride, fluoride and thermotolerant coliform (TTC) measurements showed substantial differences between their means and medians. This indicates that some sampling locations recorded considerably higher measurements than others.
+
+The findings demonstrate that groundwater quality cannot be adequately described using average concentrations alone. Individual observations, the distribution of measurements and differences between sampling locations are also important when assessing potential water-quality concerns.
+
+### 11.2 Physical and chemical water-quality concerns
+
+The compliance screening identified fluoride as the parameter with the highest proportion of samples exceeding its selected screening threshold of 1.5 mg/L. Fourteen of the 73 samples (19.18%) exceeded this value. Six samples (8.22%) exceeded the selected nitrate threshold of 10 mg/L as nitrogen, while three samples (4.11%) exceeded the chloride threshold of 250 mg/L. No samples exceeded the selected sulphate screening thresholds of 250 mg/L or 400 mg/L.
+
+Turbidity also showed considerable variation across the sampled groundwater sources. The mean turbidity was 8.97 FTU, while the maximum recorded value was 187 FTU. The substantial difference between these values suggests that some groundwater sources had considerably higher turbidity than others. Elevated turbidity may indicate the presence of suspended particles and can warrant further investigation, including examination of possible environmental and sanitary influences. However, the maximum value should not automatically be interpreted as a regulatory exceedance because no specific turbidity compliance threshold was applied in this analysis.
+
+The fluoride findings deserve particular attention because prolonged exposure to elevated fluoride concentrations may present drinking-water health concerns. The nitrate exceedances also indicate the need for further investigation into possible sources of contamination. Similarly, the elevated chloride measurements warrant follow-up testing to establish their possible causes.
+
+Overall, the results demonstrate variation in the physical and chemical characteristics of the sampled groundwater. Further investigation and confirmatory testing are necessary to establish the significance of the observed measurements.
+
+### 11.3 Geographical variation in groundwater quality
+
+The area-based analysis demonstrated that water-quality concerns were not distributed uniformly across the sampled locations.
+
+Fluoride exceedances were identified in five areas. Bandani recorded six exceedances, followed by Migosi with four and Rabuor with two. Kisumu Central and Nyamasaria each recorded one exceedance. Although the exceedance percentages in Kisumu Central and Nyamasaria were both 100%, each area was represented by only one sample. Therefore, these percentages should be interpreted cautiously and should not be taken as evidence that fluoride concentrations are consistently elevated throughout either area.
+
+The nitrate analysis identified four exceedances among the four samples collected in Obunga. This represents all samples assessed in that area. Additional exceedances were recorded in Bandani and Migosi. These findings indicate locations that deserve further investigation, although the small number of observations in some areas limits the extent to which the results can represent the wider neighbourhoods.
+
+Three individual chloride exceedances were identified in hand-dug wells W47, W56 and W57, all located in Bandani. Their concentrations were 475 mg/L, 425 mg/L and 425 mg/L, respectively.
+
+These findings demonstrate the importance of examining individual sampling locations rather than relying exclusively on area-level averages or percentages. Further sampling would help determine whether the observed exceedances represent persistent groundwater-quality concerns within the affected areas.
+
+### 11.4 Microbiological water quality
+
+All 73 samples recorded positive TTC values. This finding raises a significant concern regarding the microbiological quality of the sampled groundwater.
+
+Positive TTC results were recorded across all nine sampling areas, suggesting that microbiological contamination is a widespread concern among the sampled sources.
+
+However, TTC should be interpreted as an indicator of possible faecal contamination rather than confirmation that every sample contains a particular disease-causing pathogen. Further microbiological testing and appropriate sanitary inspections would help establish the nature and possible sources of contamination.
+
+### 11.5 Relationships between water-quality parameters
+
+The Spearman correlation analysis identified a weak positive association between turbidity and TTC (rho = 0.2769). However, this relationship was not statistically significant after adjustment for multiple comparisons.
+
+Free chlorine showed a weak negative association with TTC (rho = -0.2834), but this relationship was also not statistically significant after adjustment.
+
+The remaining parameters also showed no statistically significant relationships with TTC after either Benjamini–Hochberg or Bonferroni adjustment at the 0.05 significance level.
+
+Consequently, the analysis did not establish statistically significant relationships between TTC and any of the seven examined parameters. These findings should not be interpreted as evidence that the parameters have no possible relationship, particularly given the sample size and missing measurements for some variables.
+
+### 11.6 Differences between groundwater source types
+
+The Kruskal–Wallis tests did not identify statistically significant differences in chloride, sulphate, fluoride or nitrate concentrations between the recorded groundwater source categories.
+
+The source-type boxplots provide a visual comparison of the distributions. However, the sample sizes were highly unequal: B had one observation, BH had one, S had four and W had 67.
+
+The very small sample sizes in B, BH and S limit the reliability of comparisons between source categories. Therefore, the statistical results should be interpreted cautiously and should not be taken as proof that groundwater quality is equivalent across all source types.
+
+
+# 12. Conclusions and Recommendations
+
+## 12.1 Conclusions
+
+The analysis of groundwater quality in Kisumu revealed variations in the physical, chemical and microbiological characteristics of the sampled water sources. Several parameters showed considerable variation, particularly turbidity, fluoride, chloride and total thermotolerant coliforms (TTC).
+
+Fluoride exceeded the selected screening threshold of 1.5 mg/L in 14 of the 73 samples (19.18%). The highest number of exceedances was recorded in Bandani, with six samples, followed by Migosi with four and Rabuor with two. Kisumu Central and Nyamasaria each recorded one exceedance. However, because these latter two areas were each represented by only one sample, the findings should be interpreted cautiously.
+
+Chloride exceeded the selected screening threshold of 250 mg/L in three samples, all collected from Bandani. Nitrate exceeded the selected threshold of 10 mg/L in six samples, with Obunga recording the highest proportion of exceedances. In addition, all 73 samples tested positive for TTC, indicating widespread microbiological contamination concerns.
+
+The correlation analysis found no statistically significant relationships between TTC and the examined chemical parameters after adjustment for multiple comparisons. Similarly, the Kruskal–Wallis tests did not identify statistically significant differences in the selected chemical parameters across groundwater source types. Nevertheless, the findings highlight the importance of continued groundwater monitoring, appropriate treatment and improved protection of water sources.
+
+## 12.2 Recommendations
+
+### 1. Strengthen microbiological monitoring
+
+Regular microbiological testing should be conducted across the sampled groundwater sources. Since all 73 samples recorded positive TTC results, confirmatory testing should be prioritised to investigate possible faecal contamination. Water intended for drinking should receive appropriate treatment and be verified as safe before consumption.
+
+### 2. Investigate elevated fluoride concentrations
+
+Further fluoride testing should be prioritised in Bandani, Migosi and Rabuor, where multiple exceedances were identified. Kisumu Central and Nyamasaria should also be included in follow-up monitoring because each recorded one exceedance, although each area was represented by only one sample. Appropriate fluoride-removal treatment should be considered where elevated concentrations are confirmed through additional testing.
+
+### 3. Investigate nitrate contamination in Obunga
+
+Additional sampling should be undertaken in Obunga to establish whether the observed nitrate exceedances represent a wider groundwater-quality problem. Potential contamination sources should also be investigated.
+
+### 4. Address elevated chloride concentrations in Bandani
+
+The three wells identified with elevated chloride concentrations (W47, W56 and W57) should undergo confirmatory testing. Their surrounding environments and possible contamination or salinity sources should be investigated.
+
+### 5. Improve groundwater-source protection
+
+Groundwater sources should be protected from potential contamination through appropriate sanitation practices, proper well maintenance, drainage improvements and prevention of waste disposal near water collection points.
+
+### 6. Expand future groundwater monitoring
+
+Future studies should include more sampling locations and repeated sampling across different seasons. Larger and more balanced samples from the different groundwater source categories would also improve the reliability of statistical comparisons.
+
+### 7. Maintain systematic water-quality records
+
+Water-quality monitoring results should be documented consistently, including sampling dates, geographical locations, source categories, laboratory methods and measurement units. This would support comparisons over time and improve the identification of emerging groundwater-quality problems.
+
+## 12.3 Study Limitations
+
+The study was based on 73 groundwater samples, which may not fully represent groundwater quality throughout Kisumu. The number of observations differed substantially between sampling areas and groundwater source categories, limiting the generalisability of some comparisons.
+
+Free chlorine and phosphate measurements contained missing observations because some measurements were not available. These missing values reduced the number of observations available for certain analyses.
+
+The study also relied on the available sampling data and selected screening thresholds. The thresholds should not automatically be interpreted as formal regulatory compliance limits without confirming the applicable standards, units and measurement methods.
+
+The positive TTC findings indicate microbiological warning signals but do not identify specific disease-causing organisms. Further confirmatory microbiological testing would be necessary to establish the nature of contamination.
+
+Further investigations involving larger samples, seasonal monitoring, more balanced source categories and confirmatory laboratory testing would strengthen the assessment of groundwater quality in the study area.
+
+
+# 13. References
+
+Pedley, S., Okotto-Okotto, J., Okotto, L., Price, H., & Wright, J. (2014). *Groundwater microbiology and chemistry of shallow wells, boreholes and springs in Kisumu, Kenya in 2014*. NERC Environmental Information Data Centre. https://doi.org/10.5285/4062e6d9-2e90-4775-87f1-179dea283ef1
+
